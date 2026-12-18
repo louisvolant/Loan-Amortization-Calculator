@@ -1,6 +1,4 @@
 // src/components/ServiceWorkerRegistrar.tsx
-"use client";
-
 import { useEffect } from "react";
 
 /**
@@ -12,7 +10,7 @@ import { useEffect } from "react";
  */
 export default function ServiceWorkerRegistrar() {
   useEffect(() => {
-    if (process.env.NODE_ENV !== "production") {
+    if (!import.meta.env.PROD) {
       return;
     }
     if (typeof window === "undefined" || !("serviceWorker" in navigator)) {

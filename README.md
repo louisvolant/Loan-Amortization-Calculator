@@ -2,7 +2,7 @@
 
 ## Description
 
-A modern, user-friendly web application built with **React.js**, **Next.js**, and **Tailwind CSS** to calculate and visualize mortgage amortization schedules. Users can input loan details or provide sample rows from an existing amortization table to generate a complete schedule, with support for dark mode and persistent state via local storage.
+A modern, user-friendly web application built with **React**, **Vite**, and **Tailwind CSS** to calculate and visualize mortgage amortization schedules. Users can input loan details or provide sample rows from an existing amortization table to generate a complete schedule, with support for dark mode and persistent state via local storage.
 
 ## Features
 
@@ -24,7 +24,7 @@ A modern, user-friendly web application built with **React.js**, **Next.js**, an
 - **Persistent State**: Form inputs, loan configurations, and calculated schedules are saved to local storage, restoring the last state on page reload.
 - **Compact Single-Line Footer**: © notice plus discreet links to the Personal Page and Portfolio, with a dark/light mode toggle, all on one line.
 - **Responsive Design**: Mobile-friendly interface optimized for phones, tablets, and desktop displays.
-- **Extensible**: Built with modern Next.js and React, ready for additional features like CSV export or chart visualization.
+- **Extensible**: Built with modern Vite and React, ready for additional features like CSV export or chart visualization.
 
 ## Usage
 
@@ -66,21 +66,22 @@ mortgage-amortization-calculator/
 │   ├── chart.spec.ts           # Chart.js visualization & view tab tests
 │   ├── i18n.spec.ts            # 7-language localization & persistence tests
 │   └── theme.spec.ts           # Dark / Light mode & persistence tests
-├── public/                     # Static assets (icons, manifest, service worker)
+├── index.html                  # HTML entry point with metadata and PWA links
+├── public/                     # Static assets (icons, manifest, service worker, sitemap.xml)
 ├── src/
-│   ├── app/                    # Next.js app router
+│   ├── main.tsx                # Vite/React entry point
+│   ├── App.tsx                 # Root application layout and header
+│   ├── app/                    # Shared layout styles and footer
 │   │   ├── globals.css         # Global styles with Tailwind CSS
-│   │   ├── layout.tsx          # Root layout with metadata and header/footer
-│   │   ├── page.tsx            # Home page rendering LoanAmortizationCalculator
 │   │   ├── Footer.tsx          # Footer component with theme toggle
-│   │   ├── links.ts            # Footer links
-│   │   └── sitemap.ts          # Sitemap generator
+│   │   └── links.ts            # Footer links
 │   ├── components/             # React components
 │   │   ├── LoanAmortizationCalculator.tsx # Main calculator component
-│   │   └── AmortizationChart.tsx          # Chart.js visualizer & KPI summary cards
+│   │   ├── AmortizationChart.tsx          # Chart.js visualizer & KPI summary cards
+│   │   └── ServiceWorkerRegistrar.tsx     # PWA service worker registration
 │   └── utils/                  # TypeScript interfaces, localization & validation
 ├── playwright.config.ts        # Playwright test configuration
-├── next.config.ts              # Next.js configuration (static export)
+├── vite.config.ts              # Vite configuration
 ├── package.json                # Project dependencies and scripts
 ├── tsconfig.json               # TypeScript configuration
 ├── wrangler.toml               # Cloudflare Workers configuration
@@ -89,15 +90,15 @@ mortgage-amortization-calculator/
 
 ## Technologies Used
 
-- Next.js (16.x): React framework configured for static export (`output: "export"`).
+- Vite (8.x): Fast frontend build tool and development server.
 - React.js (19.x): Component-based UI library.
-- Tailwind CSS (4.x): Utility-first CSS framework with modernized color palette and dark mode.
+- Tailwind CSS (4.x): Utility-first CSS framework with modernized color palette and dark mode (`@tailwindcss/vite`).
 - Chart.js (4.x): Dynamic canvas charts with multi-view breakdowns and KPI indicators.
 - Playwright: End-to-end browser test automation suite.
 - TypeScript: Static typing for JavaScript.
 - Cloudflare Workers / Assets: Fast and globally distributed hosting via Wrangler.
 - Local Storage: Browser API for persistent state.
-- Geist Font: Modern typography via Next.js font optimization.
+- Geist Font: Self-hosted modern typography via Fontsource (`@fontsource/geist-sans` & `@fontsource/geist-mono`).
 
 
 ## Development & Testing
@@ -123,7 +124,7 @@ npx playwright test --ui
 
 ### Building for Production
 
-Build the static site output to the `./out` directory:
+Build the static site output to the `./dist` directory:
 ```bash
 npm run build
 ```

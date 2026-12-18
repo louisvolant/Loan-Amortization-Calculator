@@ -1,6 +1,8 @@
 /* src/app/globals.css */
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
   /* Custom colors mapping */
   --color-primary: #3B82F6;
@@ -23,7 +25,7 @@
 body {
   color: var(--foreground);
   background: var(--background);
-  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+  font-family: "Geist Sans", Arial, Helvetica, sans-serif;
 }
 
 @layer utilities {
