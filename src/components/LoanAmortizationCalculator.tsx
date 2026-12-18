@@ -1,36 +1,111 @@
 // src/components/LoanAmortizationCalculator.tsx
 "use client";
 
-import React, { useState, useEffect, useMemo, useRef } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { translations } from "../utils/translations";
 import { AmortizationRow, TableRowInput, Language, LoanType, RateType, RateAdjustment } from "../utils/globals";
 import { validateLoanInputs } from "../utils/validation";
 import AmortizationChart from "./AmortizationChart";
 
+const SUPPORTED_LANGUAGES: Language[] = ["en", "fr", "it", "es", "de", "uk", "pt"];
+
+const DEFAULT_TABLE_ROWS: TableRowInput[] = [
+  {
+    rank: "",
+    dueDate: "",
+    payment: "",
+    principal: "",
+    interest: "",
+    additionalCosts: "",
+    remainingBalance: "",
+  },
+];
+
+interface SavedCalculatorState {
+  loanAmount: string;
+  interestRate: string;
+  loanTermMonths: string;
+  insuranceRate: string;
+  loanType: LoanType;
+  interestOnlyMonths: string;
+  rateType: RateType;
+  rateAdjustments: RateAdjustment[];
+  tableRows: TableRowInput[];
+  amortizationSchedule: AmortizationRow[];
+  language: Language;
+}
+
+function loadInitialCalculatorState(): SavedCalculatorState {
+  const defaults: SavedCalculatorState = {
+    loanAmount: "",
+    interestRate: "",
+    loanTermMonths: "",
+    insuranceRate: "",
+    loanType: "amortizing",
+    interestOnlyMonths: "24",
+    rateType: "fixed",
+    rateAdjustments: [],
+    tableRows: DEFAULT_TABLE_ROWS,
+    amortizationSchedule: [],
+    language: "en",
+  };
+
+  if (typeof window === "undefined") {
+    return defaults;
+  }
+
+  try {
+    const savedState = localStorage.getItem("mortgageCalculatorState");
+    const storedLang = localStorage.getItem("mortgageCalculatorLanguage");
+
+    if (savedState) {
+      const parsedState = JSON.parse(savedState);
+      const activeLang = storedLang || parsedState.language;
+      return {
+        loanAmount: parsedState.loanAmount || "",
+        interestRate: parsedState.interestRate || "",
+        loanTermMonths: parsedState.loanTermMonths || "",
+        insuranceRate: parsedState.insuranceRate || "",
+        loanType: parsedState.loanType || "amortizing",
+        interestOnlyMonths: parsedState.interestOnlyMonths || "24",
+        rateType: parsedState.rateType || "fixed",
+        rateAdjustments: parsedState.rateAdjustments || [],
+        tableRows: parsedState.tableRows || [],
+        amortizationSchedule: parsedState.amortizationSchedule || [],
+        language:
+          activeLang && SUPPORTED_LANGUAGES.includes(activeLang as Language)
+            ? (activeLang as Language)
+            : "en",
+      };
+    }
+
+    if (storedLang && SUPPORTED_LANGUAGES.includes(storedLang as Language)) {
+      return { ...defaults, language: storedLang as Language };
+    }
+  } catch (error) {
+    console.error("Error loading from localStorage:", error);
+  }
+
+  return defaults;
+}
+
 export default function LoanAmortizationCalculator() {
-  // State declarations
-  const [loanAmount, setLoanAmount] = useState("");
-  const [interestRate, setInterestRate] = useState("");
-  const [loanTermMonths, setLoanTermMonths] = useState("");
-  const [insuranceRate, setInsuranceRate] = useState("");
-  const [loanType, setLoanType] = useState<LoanType>("amortizing");
-  const [interestOnlyMonths, setInterestOnlyMonths] = useState("24");
-  const [rateType, setRateType] = useState<RateType>("fixed");
-  const [rateAdjustments, setRateAdjustments] = useState<RateAdjustment[]>([]);
-  const [tableRows, setTableRows] = useState<TableRowInput[]>([
-    {
-      rank: "",
-      dueDate: "",
-      payment: "",
-      principal: "",
-      interest: "",
-      additionalCosts: "",
-      remainingBalance: "",
-    },
-  ]);
-  const [amortizationSchedule, setAmortizationSchedule] = useState<AmortizationRow[]>([]);
+  // State declarations initialized lazily from localStorage
+  const [initialState] = useState(loadInitialCalculatorState);
+  const [loanAmount, setLoanAmount] = useState(initialState.loanAmount);
+  const [interestRate, setInterestRate] = useState(initialState.interestRate);
+  const [loanTermMonths, setLoanTermMonths] = useState(initialState.loanTermMonths);
+  const [insuranceRate, setInsuranceRate] = useState(initialState.insuranceRate);
+  const [loanType, setLoanType] = useState<LoanType>(initialState.loanType);
+  const [interestOnlyMonths, setInterestOnlyMonths] = useState(initialState.interestOnlyMonths);
+  const [rateType, setRateType] = useState<RateType>(initialState.rateType);
+  const [rateAdjustments, setRateAdjustments] = useState<RateAdjustment[]>(initialState.rateAdjustments);
+  const [tableRows, setTableRows] = useState<TableRowInput[]>(initialState.tableRows);
+  const [amortizationSchedule, setAmortizationSchedule] = useState<AmortizationRow[]>(
+    initialState.amortizationSchedule
+  );
   const [error, setError] = useState("");
-  const [language, setLanguage] = useState<Language>("en");
+  const [language, setLanguage] = useState<Language>(initialState.language);
   const [touched, setTouched] = useState<{ [key: string]: boolean }>({});
   const [currentPage, setCurrentPage] = useState(1);
   const [rowsPerPage, setRowsPerPage] = useState<number | "all">(12);
@@ -62,43 +137,8 @@ export default function LoanAmortizationCalculator() {
     );
   }, [loanAmount, interestRate, loanTermMonths, insuranceRate, loanType, interestOnlyMonths, rateType, rateAdjustments, t.validation]);
 
-  const [hasLoaded, setHasLoaded] = useState(false);
-
-  // Load state from localStorage
-  useEffect(() => {
-    try {
-      const savedState = localStorage.getItem("mortgageCalculatorState");
-      const storedLang = localStorage.getItem("mortgageCalculatorLanguage");
-
-      if (savedState) {
-        const parsedState = JSON.parse(savedState);
-        setLoanAmount(parsedState.loanAmount || "");
-        setInterestRate(parsedState.interestRate || "");
-        setLoanTermMonths(parsedState.loanTermMonths || "");
-        setInsuranceRate(parsedState.insuranceRate || "");
-        setLoanType(parsedState.loanType || "amortizing");
-        setInterestOnlyMonths(parsedState.interestOnlyMonths || "24");
-        setRateType(parsedState.rateType || "fixed");
-        setRateAdjustments(parsedState.rateAdjustments || []);
-        setTableRows(parsedState.tableRows || []);
-        setAmortizationSchedule(parsedState.amortizationSchedule || []);
-        const activeLang = storedLang || parsedState.language;
-        if (activeLang && ["en", "fr", "it", "es", "de", "uk", "pt"].includes(activeLang)) {
-          setLanguage(activeLang as Language);
-        }
-      } else if (storedLang && ["en", "fr", "it", "es", "de", "uk", "pt"].includes(storedLang)) {
-        setLanguage(storedLang as Language);
-      }
-    } catch (error) {
-      console.error("Error loading from localStorage:", error);
-    } finally {
-      setHasLoaded(true);
-    }
-  }, []);
-
   // Save state to localStorage
   useEffect(() => {
-    if (!hasLoaded) return;
     try {
       const stateToSave = {
         loanAmount,
@@ -119,7 +159,6 @@ export default function LoanAmortizationCalculator() {
       console.error("Error saving to localStorage:", error);
     }
   }, [
-    hasLoaded,
     loanAmount,
     interestRate,
     loanTermMonths,
